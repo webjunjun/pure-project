@@ -1,0 +1,206 @@
+:root {
+  --bg: #0b1220;
+  --panel: #1c2739;
+  --accent: #38bdf8;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.22);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: radial-gradient(900px 500px at 50% -10%, #1b2a44, var(--bg));
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.app {
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(8px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.subtitle {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 150px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.volume input {
+  width: 100%;
+  min-width: 64px;
+  accent-color: var(--accent);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+
+.btn {
+  min-width: 44px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.05s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.btn.toggle.active {
+  background: var(--accent);
+  border-color: transparent;
+  color: #062033;
+  font-weight: 600;
+}
+
+.octave {
+  min-width: 44px;
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.hint.hidden {
+  opacity: 0;
+}
+
+/* 键盘容器：占满剩余空间，实际高度由 JS 按"键宽 × 比例"计算，底部对齐 */
+.stage-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(148, 163, 184, 0.18);
+  /* 关键：拦截滚动 / 双击缩放，否则弹琴时会拖动页面 */
+  touch-action: none;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* 移动端竖屏：整体旋转 90°，保证始终以横屏姿态呈现（iOS 无法锁定屏幕方向） */
+body.landscape-forced .app {
+  position: fixed;
+  top: 0;
+  left: 100%;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  height: 100dvw;
+  padding: 8px;
+  transform: rotate(90deg);
+  transform-origin: top left;
+}
+
+/* 桌面端：限制在手机横屏尺寸的画框内并居中，避免键盘被拉得过宽 */
+@media (min-width: 768px) and (pointer: fine) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .app {
+    width: min(860px, calc(100vw - 48px));
+    height: min(480px, calc(100dvh - 48px));
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0e1729, var(--bg));
+    box-shadow: 0 30px 80px rgba(2, 6, 23, 0.65);
+  }
+}
+
+@media (max-height: 460px) {
+  .subtitle {
+    display: none;
+  }
+
+  .header {
+    padding-top: 8px;
+    padding-bottom: 4px;
+  }
+}
