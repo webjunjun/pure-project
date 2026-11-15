@@ -592,7 +592,23 @@
     });
   }
 
+  // 拼音按「音节」成格：空格分隔的每个字母串算一个整体，如 zh、ang、yuan
+  function parsePinyin(text) {
+    var run = new RegExp(ACCEPT.pinyin.source + '+', 'g');
+    var chars = [], skipped = [], over = 0;
+    String(text).split(/\s+/).forEach(function (chunk) {
+      if (!chunk) return;
+      Array.from(chunk.replace(run, '')).forEach(function (ch) { skipped.push(ch); });
+      (chunk.match(run) || []).forEach(function (token) {
+        if (chars.length >= MAX) { over++; return; }
+        chars.push(token);
+      });
+    });
+    return { chars: chars, skipped: skipped, over: over };
+  }
+
   function parse(text) {
+    if (state.type === 'pinyin') return parsePinyin(text);
     var re = ACCEPT[state.type];
     var chars = [], skipped = [], over = 0;
     Array.from(String(text).replace(/\s+/g, '')).forEach(function (ch) {
@@ -630,8 +646,17 @@
     return '每行 ' + d + ' 示范 + ' + t + ' 描红 + ' + b + ' 空白';
   }
 
+  // 多字母音节（如 yuan）按格宽等比缩小字号，避免被格子裁掉
+  function fontSizeFor(ch) {
+    var base = state.grid === 'four' ? state.size * 0.55 : state.size * 0.72;
+    var n = ch ? Array.from(ch).length : 1;
+    if (n <= 1) return base.toFixed(2);
+    var fit = state.size * 0.9 / (n * 0.56);
+    return Math.min(base, fit).toFixed(2);
+  }
+
   function rowHTML(ch, cols) {
-    var fs = (state.grid === 'four' ? state.size * 0.55 : state.size * 0.72).toFixed(2);
+    var fs = fontSizeFor(ch);
     var cls = state.grid === 'tian' ? 'lines'
             : state.grid === 'mi' ? 'lines mi'
             : state.grid === 'four' ? 'four' : '';
@@ -732,6 +757,9 @@
     setSeg(el.sizeSeg, 'size', state.size);
     setSeg(el.modeSeg, 'mode', state.mode);
     el.content.value = state.text;
+    el.content.placeholder = state.type === 'pinyin'
+      ? '输入拼音，用空格分隔音节，一格一个音节'
+      : '输入要练的字，逐字成行';
     el.headerToggle.checked = state.header;
     var lockFour = state.type === 'pinyin' || state.type === 'english';
     Array.prototype.forEach.call(el.gridSeg.querySelectorAll('button'), function (b) {
@@ -919,6 +947,9 @@
   el.chips.addEventListener('click', function (e) {
     var btn = e.target.closest('button[data-token]');
     if (!btn) return;
+    if (state.type === 'pinyin' && state.text && !/\s$/.test(state.text)) {
+      state.text += ' ';
+    }
     state.text += btn.dataset.token;
     el.content.value = state.text;
     el.content.scrollTop = el.content.scrollHeight;
