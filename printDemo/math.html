@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幼小衔接加减法 · 打印练习纸</title>
+<style>
+  :root {
+    --bg: #f7f2e9;
+    --card: #fffcf5;
+    --ink: #22282f;
+    --ink-2: #4a5563;
+    --muted: #7c8794;
+    --line: #e6ddd0;
+    --coral: #e8734a;
+    --coral-soft: #fdeee8;
+    --teal: #3e9b84;
+    --teal-soft: #e8f3ef;
+    --yellow: #f2b33d;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 24px 0 60px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    max-width: 1320px;
+    margin: 0 auto 18px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 38px; height: 38px; flex: none; color: var(--coral); }
+  .topbar h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: .01em; }
+  .topbar .sub { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .actions { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .btn {
+    font-family: inherit;
+    font-size: 13px;
+    min-height: 40px;
+    padding: 0 16px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink-2);
+    transition: border-color .15s, background .15s, color .15s, transform .05s;
+  }
+  .btn:hover { border-color: #d9c4b1; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    background: var(--coral);
+    border-color: var(--coral);
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: #d9643c; border-color: #d9643c; }
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--ink-2);
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch input { width: 15px; height: 15px; accent-color: var(--coral); }
+
+  /* ---------- 布局 ---------- */
+  .app {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 336px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* ---------- 控制面板 ---------- */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+  }
+  .panel::-webkit-scrollbar { width: 8px; }
+  .panel::-webkit-scrollbar-thumb { background: #e6ddd0; border-radius: 4px; }
+
+  .group { margin-bottom: 16px; }
+  .group:last-child { margin-bottom: 0; }
+  .gtitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .gtitle b { font-weight: 600; color: var(--ink); letter-spacing: 0; font-size: 11.5px; }
+
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button {
+    font-family: inherit;
+    font-size: 12.5px;
+    min-height: 36px;
+    padding: 0 12px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink-2);
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .seg button:hover { border-color: #d9c4b1; }
+  .seg button.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  /* 练习类型卡 */
+  .tasks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .task {
+    position: relative;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    padding: 9px 11px 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .task:hover { border-color: #e0a68f; transform: translateY(-1px); }
+  .task.on {
+    border-color: var(--coral);
+    background: var(--coral-soft);
+    box-shadow: 0 2px 10px rgba(232, 115, 74, .12);
+  }
+  .task .art {
+    font-size: 12px;
+    color: var(--teal);
+    font-variant-numeric: tabular-nums;
+    padding-bottom: 2px;
+  }
+  .task.on .art { color: var(--coral); }
+  .task .name { font-size: 13px; font-weight: 600; }
+  .task .desc { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+  .task .dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--coral);
+    background: #fff;
+  }
+  .task .dot::before,
+  .task .dot::after {
+    content: "";
+    position: absolute;
+    top: 4.5px;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: var(--coral);
+  }
+  .task .dot::before { left: 4px; }
+  .task .dot::after { right: 4px; }
+
+  .field { display: grid; gap: 5px; }
+  .field label { font-size: 11px; letter-spacing: .08em; color: var(--muted); }
+  .field input[type="text"] {
+    font-family: inherit;
+    font-size: 13px;
+    min-height: 38px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .field input[type="text"]:focus { outline: 2px solid var(--coral-soft); border-color: var(--coral); }
+  .check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+  .check input { width: 15px; height: 15px; accent-color: var(--coral); }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.5; margin: 6px 0 0; }
+  .ghost {
+    width: 100%;
+    min-height: 36px;
+    font-family: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    border: 1px dashed var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--muted);
+  }
+  .ghost:hover { border-color: #d9c4b1; color: var(--ink-2); }
+
+  /* ---------- 预览区 ---------- */
+  .preview {
+    background: #e9e2d6;
+    border: 1px solid #ded4c4;
+    border-radius: var(--radius);
+    padding: 14px;
+    min-width: 0;
+  }
+  .preview-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 0 2px;
+  }
+  .stat { font-size: 12px; color: #6f6558; }
+  .bubble {
+    display: none;
+    font-size: 12px;
+    color: #8a5a3b;
+    background: #fff3e6;
+    border: 1px solid #f3d3bb;
+    border-radius: 100px;
+    padding: 3px 11px;
+    white-space: nowrap;
+  }
+  .bubble.show { display: inline-block; animation: bubbleIn .25s ease both; }
+  @keyframes bubbleIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .frame { position: relative; flex: none; }
+  .frame .paper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    box-shadow: 0 6px 22px rgba(60, 44, 28, .18);
+  }
+  @keyframes paperIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .frame { animation: paperIn .18s ease both; }
+  .cap { font-size: 11.5px; color: #7b6f60; text-align: center; margin: -8px 0 0; }
+
+  /* ---------- A4 纸面（预览与打印共用） ---------- */
+  .paper {
+    width: 210mm;
+    height: 297mm;
+    padding: 15mm;
+    background: #fff;
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: Arial, Helvetica, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+
+  .p-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 4mm;
+    min-height: 10mm;
+    padding-bottom: 2.5mm;
+    border-bottom: .25mm solid #999;
+    margin-bottom: 4mm;
+    font-size: 10pt;
+    line-height: 1.2;
+  }
+  .p-head.kid { align-items: center; height: 12mm; padding-bottom: 2mm; margin-bottom: 3mm; }
+  .p-brand { display: flex; align-items: center; gap: 2.5mm; }
+  .p-mascot { width: 9mm; height: 9mm; flex: none; }
+  .p-title { font-size: 13pt; letter-spacing: .02em; }
+  .p-title.kid {
+    font-family: "Yuanti SC", YouYuan, "幼圆", "Microsoft YaHei", sans-serif;
+    font-size: 13.5pt;
+    font-weight: 600;
+  }
+  .p-meta { font-size: 10pt; color: #444; white-space: nowrap; }
+
+  .p-grid {
+    flex: 1;
+    display: grid;
+    column-gap: 10mm;
+    grid-auto-rows: 1fr;
+    align-items: center;
+  }
+  .p-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .p-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 7mm; }
+  .p-item { display: flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+  .p-no { font-size: 8.5pt; color: #888; width: 7mm; flex: none; }
+  .p-expr { font-size: 16pt; white-space: nowrap; }
+  .p-grid.cols-3 .p-expr { font-size: 14pt; }
+  .p-line {
+    flex: 1;
+    min-width: 12mm;
+    margin: 0 0 1mm 2mm;
+    border-bottom: .3mm solid #9a9a9a;
+  }
+
+  /* 方法页 */
+  .p-demo {
+    flex: none;
+    height: 42mm;
+    border: .4mm solid #2b2b2b;
+    border-radius: 4mm;
+    padding: 3mm 4mm;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 54mm;
+    gap: 4mm;
+    margin-bottom: 4mm;
+    align-items: stretch;
+  }
+  .d-name { display: flex; align-items: center; gap: 2mm; font-size: 10.5pt; font-weight: 600; }
+  .d-name .p-mascot { width: 8mm; height: 8mm; }
+  .d-tag { font-size: 8pt; font-weight: 400; color: #666; }
+  .d-eq { font-size: 19pt; font-weight: 600; line-height: 1.1; margin: 1mm 0 1.5mm; }
+  .d-eq b { font-weight: 600; border-bottom: .4mm solid #333; padding: 0 2mm; }
+  .d-steps { font-size: 10pt; line-height: 1.55; }
+  .d-side {
+    border-left: .3mm dashed #bbb;
+    padding-left: 4mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5mm;
+  }
+  .d-kuai { font-size: 8pt; letter-spacing: .12em; color: #666; }
+  .d-kuai-text { font-size: 10.5pt; line-height: 1.65; }
+
+  .p-methods {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 42mm;
+    column-gap: 8mm;
+    row-gap: 4mm;
+    align-content: start;
+  }
+  .m-item {
+    border: .3mm solid #cfcfcf;
+    border-radius: 3mm;
+    padding: 2mm 3mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.6mm;
+    overflow: hidden;
+  }
+  .m-line { display: flex; align-items: center; gap: 1.5mm; font-size: 15pt; white-space: nowrap; }
+  .m-line.small { font-size: 13pt; }
+  .m-line .p-no { width: 5mm; font-size: 8pt; }
+  .m-box {
+    display: inline-block;
+    width: 9mm;
+    height: 7.5mm;
+    border: .3mm solid #9a9a9a;
+    border-radius: 1mm;
+    flex: none;
+  }
+  .m-box.wide { width: 11mm; }
+
+  /* 页脚 */
+  .p-foot {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 3mm;
+    padding-top: 2mm;
+    border-top: .2mm solid #ddd;
+    font-size: 8.5pt;
+    color: #666;
+  }
+  .p-stars { letter-spacing: 2.5mm; color: #8a8a8a; }
+
+  /* 答案页 */
+  .p-answers {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 6mm;
+    row-gap: 2.2mm;
+    align-content: start;
+    font-size: 9.5pt;
+  }
+  .p-answers.method { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4mm; font-size: 10pt; }
+  .p-answer-item { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .p-answers.method .p-answer-item { white-space: normal; line-height: 1.5; }
+  .p-answer-item i { font-style: normal; color: #999; margin-right: 1.5mm; }
+  .a-step { display: block; font-size: 8.5pt; color: #555; margin-top: .5mm; }
+
+  /* 校准页 */
+  .cal h2 { font-size: 16pt; margin: 0 0 4mm; }
+  .cal p { font-size: 10pt; color: #333; margin: 0 0 6mm; line-height: 1.7; }
+  .cal-ruler {
+    width: 50mm;
+    height: 12mm;
+    border: .3mm solid #333;
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 2mm;
+  }
+  .cal-ruler span { flex: 1; border-right: .2mm solid #666; height: 5mm; }
+  .cal-ruler span:nth-child(5n) { height: 8mm; }
+  .cal-ruler span:last-child { border-right: 0; }
+  .cal-label { font-size: 9pt; color: #333; margin-bottom: 8mm; }
+  .cal-box { width: 20mm; height: 20mm; border: .3mm solid #333; }
+  .cal-note { font-size: 9pt; color: #555; margin-top: 3mm; }
+
+  /* 简洁模式：只去装饰 */
+  body[data-skin="plain"] .brand svg,
+  body[data-skin="plain"] .task .art,
+  body[data-skin="plain"] .task .dot,
+  body[data-skin="plain"] .bubble { display: none !important; }
+  body[data-skin="plain"] .task { padding: 6px 10px; border-radius: 8px; }
+  body[data-skin="plain"] .task:hover { transform: none; border-color: #c9c9c9; }
+  body[data-skin="plain"] .task.on { background: #f2f2f2; border-color: var(--ink); box-shadow: none; }
+  body[data-skin="plain"] .frame { animation: none; }
+  body[data-skin="plain"] .tasks { gap: 6px; }
+
+  /* 打印：只输出 #printRoot */
+  #printRoot { display: none; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+    .topbar, .app { display: none !important; }
+    #printRoot { display: block !important; }
+    #printRoot .paper {
+      position: static;
+      transform: none !important;
+      box-shadow: none;
+      break-after: page;
+      page-break-after: always;
+    }
+    #printRoot .paper:last-child { break-after: auto; page-break-after: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .frame, .bubble.show { animation: none; }
+  }
+
+  @media (max-width: 960px) {
+    .app { grid-template-columns: 1fr; }
+    .panel { position: static; max-height: none; }
+    .actions { margin-left: 0; }
+  }
+</style>
+</head>
+<body data-skin="kid">
+
+<div class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="12.5" cy="11" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <circle cx="27.5" cy="11" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <circle cx="20" cy="22.5" r="12.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <circle cx="15.8" cy="20.5" r="1.35" fill="currentColor"/>
+      <circle cx="24.2" cy="20.5" r="1.35" fill="currentColor"/>
+      <path d="M16.8 26c1.9 1.7 4.5 1.7 6.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>幼小衔接加减法 · 打印练习纸</h1>
+      <p class="sub">口算 10 / 20 以内，附凑十法、破十法、平十法专项页</p>
+    </div>
+  </div>
+  <div class="actions">
+    <label class="switch"><input type="checkbox" id="skin"> 简洁模式</label>
+    <button class="btn" id="regen" type="button">换一批</button>
+    <button class="btn" id="calib" type="button">打印校准页</button>
+    <button class="btn primary" id="print" type="button">打印练习纸</button>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="panel">
+    <div class="group">
+      <div class="gtitle"><b>练习类型</b><span>先选练什么</span></div>
+      <div class="tasks" id="tasks">
+        <button class="task on" type="button" data-v="quick">
+          <span class="art">8 + 5 = □</span>
+          <span class="name">口算</span>
+          <span class="desc">直接写得数</span>
+          <span class="dot" aria-hidden="true"></span>
+        </button>
+        <button class="task" type="button" data-v="make10">
+          <span class="art">8 + □ = 10</span>
+          <span class="name">凑十法</span>
+          <span class="desc">拆小数，凑成十</span>
+          <span class="dot" aria-hidden="true"></span>
+        </button>
+        <button class="task" type="button" data-v="break10">
+          <span class="art">13 → 10 + 3</span>
+          <span class="name">破十法</span>
+          <span class="desc">拆被减数，先减十</span>
+          <span class="dot" aria-hidden="true"></span>
+        </button>
+        <button class="task" type="button" data-v="level10">
+          <span class="art">15 → 10 → 8</span>
+          <span class="name">平十法</span>
+          <span class="desc">拆减数，先减到十</span>
+          <span class="dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="group" data-mode="quick">
+      <div class="gtitle"><b>运算</b></div>
+      <div class="seg" id="op">
+        <button type="button" data-v="mix" class="on">加减混合</button>
+        <button type="button" data-v="add">只加法</button>
+        <button type="button" data-v="sub">只减法</button>
+      </div>
+    </div>
+
+    <div class="group" data-mode="quick">
+      <div class="gtitle"><b>范围</b></div>
+      <div class="seg" id="range">
+        <button type="button" data-v="g10" class="on">10 以内</button>
+        <button type="button" data-v="g20">20 以内</button>
+        <button type="button" data-v="carry">20 以内进位退位</button>
+      </div>
+    </div>
+
+    <div class="group" data-mode="quick">
+      <div class="gtitle"><b>题量</b><span id="pagesHint">约 1 页</span></div>
+      <div class="seg" id="count">
+        <button type="button" data-v="20" class="on">20 题</button>
+        <button type="button" data-v="30">30 题</button>
+        <button type="button" data-v="40">40 题</button>
+        <button type="button" data-v="60">60 题</button>
+      </div>
+    </div>
+
+    <div class="group" data-mode="method">
+      <div class="gtitle"><b>题量</b><span>每页 8 题</span></div>
+      <div class="seg" id="countM">
+        <button type="button" data-v="8" class="on">8 题</button>
+        <button type="button" data-v="16">16 题</button>
+      </div>
+    </div>
+
+    <div class="group" data-mode="quick">
+      <div class="gtitle"><b>列数</b></div>
+      <div class="seg" id="cols">
+        <button type="button" data-v="2" class="on">2 列</button>
+        <button type="button" data-v="3">3 列</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="gtitle"><b>页眉</b></div>
+      <div class="field">
+        <label for="title">标题</label>
+        <input type="text" id="title" maxlength="20" value="">
+      </div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="namedate" checked> 显示姓名 / 日期横线</label>
+    </div>
+
+    <div class="group">
+      <label class="check"><input type="checkbox" id="answers"> 附答案页（单独一页）</label>
+      <p class="hint">答案页含逐题答案；方法题另给三步过程，建议家长保管。</p>
+    </div>
+
+    <div class="group">
+      <button class="ghost" id="reset" type="button">清除本机草稿</button>
+      <p class="hint" id="msg">配置会自动保存在本机浏览器，刷新后仍在。</p>
+    </div>
+  </aside>
+
+  <section class="preview">
+    <div class="preview-head">
+      <span class="stat" id="stat"></span>
+      <span class="bubble" id="bubble" aria-live="polite"></span>
+    </div>
+    <div class="stage" id="stage"></div>
+  </section>
+</div>
+
+<div id="printRoot"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MM = 96 / 25.4;
+  var KEY = 'mathPrintDraft.v1';
+
+  var RANGE_LABEL = { g10: '10以内', g20: '20以内', carry: '20以内进位退位' };
+  var OP_LABEL = { mix: '加减混合', add: '加法', sub: '减法' };
+  var TASK_LABEL = { quick: '口算', make10: '凑十法', break10: '破十法', level10: '平十法' };
+  var TASK_TITLE = {
+    quick: '',
+    make10: '20以内进位加法 · 凑十法',
+    break10: '20以内退位减法 · 破十法',
+    level10: '20以内退位减法 · 平十法'
+  };
+  var BUBBLE = {
+    quick: '直接写得数',
+    make10: '8 想 2，凑成十',
+    break10: '拆出十，先减再加',
+    level10: '先减到十，再减剩下'
+  };
+  var SCAFFOLDS = ['full', 'full', 'full', 'half', 'half', 'half', 'none', 'none'];
+  var MASCOT = '<svg class="p-mascot" viewBox="0 0 40 40" aria-hidden="true">' +
+    '<circle cx="12.5" cy="11" r="5.6" fill="none" stroke="#333" stroke-width="1.7"/>' +
+    '<circle cx="27.5" cy="11" r="5.6" fill="none" stroke="#333" stroke-width="1.7"/>' +
+    '<circle cx="20" cy="22.5" r="12.5" fill="none" stroke="#333" stroke-width="1.7"/>' +
+    '<circle cx="15.8" cy="20.5" r="1.35" fill="#333"/>' +
+    '<circle cx="24.2" cy="20.5" r="1.35" fill="#333"/>' +
+    '<path d="M16.8 26c1.9 1.7 4.5 1.7 6.4 0" fill="none" stroke="#333" stroke-width="1.7" stroke-linecap="round"/>' +
+    '</svg>';
+  var BOX = '<b class="m-box"></b>';
+  var BOXW = '<b class="m-box wide"></b>';
+
+  var DEMOS = {
+    make10: {
+      name: '凑十法',
+      eq: '8 + 5 = <b>13</b>',
+      steps: '① 5 分成 2 和 3<br>② 8 + 2 = 10<br>③ 10 + 3 = 13',
+      kuai: '见 8 想 2<br>见 9 想 1<br>凑成十，再加'
+    },
+    break10: {
+      name: '破十法',
+      eq: '13 − 8 = <b>5</b>',
+      steps: '① 13 分成 10 和 3<br>② 10 − 8 = 2<br>③ 2 + 3 = 5',
+      kuai: '拆出十<br>十减减数<br>再加个位'
+    },
+    level10: {
+      name: '平十法',
+      eq: '15 − 7 = <b>8</b>',
+      steps: '① 7 分成 5 和 2<br>② 15 − 5 = 10<br>③ 10 − 2 = 8',
+      kuai: '先减到十<br>再减剩下'
+    }
+  };
+
+  var DEFAULT = {
+    task: 'quick', op: 'mix', range: 'g10', count: 20, cols: 2,
+    answers: false, namedate: true, title: '', skin: 'kid'
+  };
+  var C = {};
+  var Q = [];
+  var lastAuto = '';
+
+  var el = {
+    tasks: document.getElementById('tasks'),
+    op: document.getElementById('op'),
+    range: document.getElementById('range'),
+    count: document.getElementById('count'),
+    countM: document.getElementById('countM'),
+    cols: document.getElementById('cols'),
+    title: document.getElementById('title'),
+    namedate: document.getElementById('namedate'),
+    answers: document.getElementById('answers'),
+    skin: document.getElementById('skin'),
+    regen: document.getElementById('regen'),
+    calib: document.getElementById('calib'),
+    print: document.getElementById('print'),
+    reset: document.getElementById('reset'),
+    stat: document.getElementById('stat'),
+    bubble: document.getElementById('bubble'),
+    stage: document.getElementById('stage'),
+    printRoot: document.getElementById('printRoot'),
+    msg: document.getElementById('msg'),
+    pagesHint: document.getElementById('pagesHint')
+  };
+
+  /* ---------- 工具 ---------- */
+  function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function sym(op) { return op === '-' ? '−' : '+'; }
+  function isMethod() { return C.task !== 'quick'; }
+  function pageSize() { return isMethod() ? 8 : C.cols * 12; }
+  function totalPages() { return Math.ceil(C.count / pageSize()); }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function keyOf(q) { return q.op + q.a + ',' + q.b; }
+
+  /* ---------- 出题 ---------- */
+  function makeAdd(range) {
+    var a, b, sum;
+    if (range === 'g10') {
+      do {
+        a = rnd(1, 9);
+        b = rnd(1, 9);
+        sum = a + b;
+      } while (sum > 10);
+      if (Math.random() < 0.3) {
+        a = rnd(1, 9);
+        b = (Math.random() < 0.5 ? 9 : 10) - a;
+        if (b < 1) b = 1;
+      }
+      return { a: a, b: b };
+    }
+    if (range === 'g20') {
+      var carry = Math.random() < 0.5;
+      do {
+        a = rnd(1, 9);
+        b = rnd(1, 9);
+        sum = a + b;
+      } while (carry ? (sum <= 10 || sum > 18) : (sum > 10));
+      return { a: a, b: b };
+    }
+    do {
+      a = rnd(2, 9);
+      b = rnd(2, 9);
+      sum = a + b;
+    } while (sum < 11 || sum > 18);
+    return { a: a, b: b };
+  }
+
+  function makeSub(range) {
+    var a, b;
+    if (range === 'g10') {
+      a = Math.random() < 0.3 ? (Math.random() < 0.5 ? 9 : 10) : rnd(2, 10);
+      b = rnd(1, a - 1);
+      return { a: a, b: b };
+    }
+    if (range === 'g20') {
+      var borrow = Math.random() < 0.5;
+      if (borrow) {
+        a = rnd(11, 18);
+        b = rnd((a % 10) + 1, 9);
+      } else {
+        a = rnd(10, 20);
+        b = rnd(1, Math.min(9, a - 1));
+      }
+      return { a: a, b: b };
+    }
+    a = rnd(11, 18);
+    b = rnd((a % 10) + 1, 9);
+    return { a: a, b: b };
+  }
+
+  function makeMethodQ(seq, kind) {
+    var q = { seq: seq, method: null, op: '+', a: 0, b: 0, answer: 0, split: null, mid: 0 };
+    if (kind === 'make10') {
+      var a = rnd(2, 9);
+      q.a = a;
+      q.b = rnd(Math.max(2, 11 - a), 9);
+      q.op = '+';
+      q.method = 'ten';
+      q.answer = q.a + q.b;
+      var p1 = 10 - q.a;
+      q.split = { whole: q.b, p1: p1, p2: q.b - p1 };
+      q.mid = 10;
+    } else if (kind === 'break10') {
+      q.a = rnd(11, 18);
+      q.b = rnd(Math.max(6, (q.a % 10) + 1), 9);
+      q.op = '-';
+      q.method = 'break';
+      q.answer = q.a - q.b;
+      q.split = { whole: q.a, p1: 10, p2: q.a - 10 };
+      q.mid = 10 - q.b;
+    } else {
+      q.a = rnd(11, 18);
+      var u = q.a % 10;
+      q.b = rnd(u + 1, Math.min(9, u + 4));
+      q.op = '-';
+      q.method = 'level';
+      q.answer = q.a - q.b;
+      q.split = { whole: q.b, p1: u, p2: q.b - u };
+      q.mid = 10;
+    }
+    return q;
+  }
+
+  function generate() {
+    var size = pageSize();
+    var pageUsed = {};
+    var used = {};
+    var out = [];
+
+    for (var i = 0; i < C.count; i++) {
+      if (i > 0 && i % size === 0) pageUsed = {};
+      var q, key, tries = 0;
+      do {
+        if (isMethod()) {
+          q = makeMethodQ(i + 1, C.task);
+        } else {
+          var op = C.op === 'mix' ? (i % 2 === 0 ? '+' : '-') : (C.op === 'add' ? '+' : '-');
+          var pair = op === '+' ? makeAdd(C.range) : makeSub(C.range);
+          q = {
+            seq: i + 1, op: op, a: pair.a, b: pair.b,
+            answer: op === '+' ? pair.a + pair.b : pair.a - pair.b,
+            method: null, split: null, mid: 0
+          };
+        }
+        key = keyOf(q);
+        tries++;
+      } while ((pageUsed[key] || (used[key] || 0) >= 2) && tries < 400);
+
+      pageUsed[key] = true;
+      used[key] = (used[key] || 0) + 1;
+      out.push(q);
+    }
+    out.forEach(function (item, i) {
+      if (isMethod()) item.scaffold = SCAFFOLDS[i % 8];
+    });
+    Q = out;
+  }
+
+  /* ---------- 文案 ---------- */
+  function autoTitle() {
+    if (isMethod()) return TASK_TITLE[C.task];
+    return RANGE_LABEL[C.range] + OP_LABEL[C.op] + '练习';
+  }
+
+  function currentTitle() {
+    return C.title || autoTitle();
+  }
+
+  /* ---------- 页面片段 ---------- */
+  function headHtml(kid) {
+    var left = kid
+      ? '<div class="p-brand">' + MASCOT + '<span class="p-title kid">' + escapeHtml(currentTitle()) + '</span></div>'
+      : '<span class="p-title">' + escapeHtml(currentTitle()) + '</span>';
+    var meta = C.namedate ? '<span class="p-meta">姓名 __________　日期 __________</span>' : '';
+    return '<div class="p-head' + (kid ? ' kid' : '') + '">' + left + meta + '</div>';
+  }
+
+  function footHtml(n, total) {
+    return '<div class="p-foot"><span class="p-stars">☆ ☆ ☆</span><span>第 ' + n + ' / ' + total + ' 页</span></div>';
+  }
+
+  function demoHtml() {
+    var d = DEMOS[C.task];
+    if (!d) return '';
+    return '<div class="p-demo">' +
+      '<div><div class="d-name">' + MASCOT + d.name + '<span class="d-tag">跟我做</span></div>' +
+      '<div class="d-eq">' + d.eq + '</div>' +
+      '<div class="d-steps">' + d.steps + '</div></div>' +
+      '<div class="d-side"><div class="d-kuai">口诀</div><div class="d-kuai-text">' + d.kuai + '</div></div>' +
+      '</div>';
+  }
+
+  function itemLines(q) {
+    if (q.method === 'ten') {
+      return [
+        '<div class="m-line"><span class="p-no">' + q.seq + '.</span><span>' + q.a + ' + ' + q.b + ' =</span>' + BOXW + '</div>',
+        '<div class="m-line small"><span>' + q.b + ' 分成</span>' + BOX + '<span>和</span>' + BOX + '</div>',
+        '<div class="m-line small"><span>' + q.a + ' +</span>' + BOX + '<span>= 10</span></div>',
+        '<div class="m-line small"><span>10 +</span>' + BOX + '<span>=</span>' + BOXW + '</div>'
+      ];
+    }
+    if (q.method === 'break') {
+      return [
+        '<div class="m-line"><span class="p-no">' + q.seq + '.</span><span>' + q.a + ' − ' + q.b + ' =</span>' + BOXW + '</div>',
+        '<div class="m-line small"><span>' + q.a + ' 分成</span>' + BOX + '<span>和</span>' + BOX + '</div>',
+        '<div class="m-line small"><span>10 −</span>' + BOX + '<span>=</span>' + BOXW + '</div>',
+        '<div class="m-line small">' + BOX + '<span>+ ' + q.split.p2 + ' =</span>' + BOXW + '</div>'
+      ];
+    }
+    return [
+      '<div class="m-line"><span class="p-no">' + q.seq + '.</span><span>' + q.a + ' − ' + q.b + ' =</span>' + BOXW + '</div>',
+      '<div class="m-line small"><span>' + q.b + ' 分成</span>' + BOX + '<span>和</span>' + BOX + '</div>',
+      '<div class="m-line small"><span>' + q.a + ' −</span>' + BOX + '<span>= 10</span></div>',
+      '<div class="m-line small"><span>10 −</span>' + BOX + '<span>=</span>' + BOXW + '</div>'
+    ];
+  }
+
+  function methodItemHtml(q) {
+    var lines = itemLines(q);
+    var shown = q.scaffold === 'full' ? lines : (q.scaffold === 'half' ? lines.slice(0, 2) : lines.slice(0, 1));
+    return '<div class="m-item">' + shown.join('') + '</div>';
+  }
+
+  function sheetInner(pageIndex) {
+    var size = pageSize();
+    var total = totalPages();
+    var items = Q.slice(pageIndex * size, pageIndex * size + size);
+
+    if (isMethod()) {
+      return headHtml(true) + demoHtml() +
+        '<div class="p-methods">' + items.map(methodItemHtml).join('') + '</div>' +
+        footHtml(pageIndex + 1, total);
+    }
+
+    var body = items.map(function (q) {
+      return '<div class="p-item"><span class="p-no">' + q.seq + '.</span>' +
+        '<span class="p-expr">' + q.a + ' ' + sym(q.op) + ' ' + q.b + ' =</span>' +
+        '<span class="p-line"></span></div>';
+    }).join('');
+
+    return headHtml(false) +
+      '<div class="p-grid cols-' + C.cols + '">' + body + '</div>' +
+      footHtml(pageIndex + 1, total);
+  }
+
+  function answerInner() {
+    if (isMethod()) {
+      var dname = DEMOS[C.task].name;
+      var rows = Q.map(function (q) {
+        var s = q.split, steps;
+        if (q.method === 'ten') {
+          steps = '① ' + s.whole + ' 分成 ' + s.p1 + ' 和 ' + s.p2 +
+            '　② ' + q.a + ' + ' + s.p1 + ' = 10　③ 10 + ' + s.p2 + ' = ' + q.answer;
+        } else if (q.method === 'break') {
+          steps = '① ' + q.a + ' 分成 10 和 ' + s.p2 +
+            '　② 10 − ' + q.b + ' = ' + q.mid + '　③ ' + q.mid + ' + ' + s.p2 + ' = ' + q.answer;
+        } else {
+          steps = '① ' + q.b + ' 分成 ' + s.p1 + ' 和 ' + s.p2 +
+            '　② ' + q.a + ' − ' + s.p1 + ' = 10　③ 10 − ' + s.p2 + ' = ' + q.answer;
+        }
+        return '<div class="p-answer-item"><i>' + q.seq + '.</i>' +
+          q.a + ' ' + sym(q.op) + ' ' + q.b + ' = ' + q.answer +
+          '<span class="a-step">' + steps + '</span></div>';
+      }).join('');
+      return '<div class="p-head kid"><div class="p-brand">' + MASCOT +
+        '<span class="p-title kid">答案页 · ' + dname + '</span></div>' +
+        '<span class="p-meta">请家长保管</span></div>' +
+        '<div class="p-answers method">' + rows + '</div>' +
+        '<div class="p-foot"><span></span><span>答案页 · 1 / 1</span></div>';
+    }
+
+    var body = Q.map(function (q) {
+      return '<div class="p-answer-item"><i>' + q.seq + '.</i>' +
+        q.a + ' ' + sym(q.op) + ' ' + q.b + ' = ' + q.answer + '</div>';
+    }).join('');
+
+    return '<div class="p-head"><span class="p-title">答案页 · 请家长保管</span>' +
+      '<span class="p-meta">' + escapeHtml(currentTitle()) + '</span></div>' +
+      '<div class="p-answers">' + body + '</div>' +
+      '<div class="p-foot"><span></span><span>答案页 · 1 / 1</span></div>';
+  }
+
+  function calibrationInner() {
+    var ticks = '';
+    for (var i = 0; i < 10; i++) ticks += '<span></span>';
+    return '<div class="p-head"><span class="p-title">打印校准页</span>' +
+      '<span class="p-meta">50mm 标尺</span></div>' +
+      '<div class="cal">' +
+      '<h2>先量一下，再打印练习纸</h2>' +
+      '<p>用尺子量下面的标尺，长度应为 <b>50mm</b>；方块应为 <b>20mm × 20mm</b>。' +
+      '若偏大或偏小，请在打印设置里把缩放改为 <b>100%</b>（关闭“适合页面”“缩放以适合”）。</p>' +
+      '<div class="cal-ruler">' + ticks + '</div>' +
+      '<div class="cal-label">标尺总长 50mm</div>' +
+      '<div class="cal-box"></div>' +
+      '<div class="cal-note">方块边长 20mm</div>' +
+      '</div>' +
+      '<div class="p-foot"><span></span><span>校准页 · 1 / 1</span></div>';
+  }
+
+  /* ---------- 预览 ---------- */
+  function buildPages() {
+    var html = [];
+    for (var p = 0; p < totalPages(); p++) {
+      html.push('<div class="paper">' + sheetInner(p) + '</div>');
+    }
+    if (C.answers) {
+      html.push('<div class="paper">' + answerInner() + '</div>');
+    }
+    return html;
+  }
+
+  function fit() {
+    var frames = el.stage.querySelectorAll('.frame');
+    if (!frames.length) return;
+    var avail = el.stage.clientWidth - 2;
+    var s = Math.min(1, avail / (210 * MM));
+    Array.prototype.forEach.call(frames, function (f) {
+      f.style.width = (210 * MM * s) + 'px';
+      f.style.height = (297 * MM * s) + 'px';
+      var paper = f.firstChild;
+      if (paper) paper.style.transform = 'scale(' + s + ')';
+    });
+  }
+
+  function render() {
+    var pages = buildPages();
+    el.stage.innerHTML = pages.map(function (html) {
+      return '<div class="frame">' + html + '</div>';
+    }).join('');
+
+    var content = totalPages();
+    el.stat.textContent = isMethod()
+      ? '共 ' + C.count + ' 题 · ' + content + ' 页 · 每页 1 示范 + 8 题' + (C.answers ? ' · 含答案页' : '')
+      : '共 ' + C.count + ' 题 · ' + content + ' 页 · ' + C.cols + ' 列' + (C.answers ? ' · 含答案页' : '');
+    el.pagesHint.textContent = '约 ' + content + ' 页';
+
+    fit();
+    save();
+  }
+
+  function fitLater() {
+    clearTimeout(fitLater._t);
+    fitLater._t = setTimeout(fit, 120);
+  }
+
+  /* ---------- 打印 ---------- */
+  function doPrint(html) {
+    el.printRoot.innerHTML = html;
+    var clear = function () {
+      el.printRoot.innerHTML = '';
+      window.removeEventListener('afterprint', clear);
+    };
+    window.addEventListener('afterprint', clear);
+    window.print();
+  }
+
+  function currentPrintHtml() {
+    var parts = [];
+    for (var p = 0; p < totalPages(); p++) {
+      parts.push('<div class="paper">' + sheetInner(p) + '</div>');
+    }
+    if (C.answers) parts.push('<div class="paper">' + answerInner() + '</div>');
+    return parts.join('');
+  }
+
+  function printSheets() {
+    doPrint(currentPrintHtml());
+  }
+
+  /* ---------- 皮肤 ---------- */
+  var bubbleTimer = null;
+  function showBubble(text) {
+    el.bubble.textContent = text;
+    el.bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function () {
+      el.bubble.classList.remove('show');
+    }, 3000);
+  }
+
+  function applySkin() {
+    document.body.setAttribute('data-skin', C.skin);
+    el.skin.checked = C.skin === 'plain';
+  }
+
+  /* ---------- 草稿 ---------- */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ cfg: C, questions: Q }));
+    } catch (e) { /* 隐私模式或配额不足时静默失败 */ }
+  }
+
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (!raw) return false;
+    try {
+      var data = JSON.parse(raw);
+      if (!data || !data.cfg) return false;
+      var cfg = data.cfg;
+      if (!TASK_LABEL[cfg.task]) return false;
+      Object.keys(DEFAULT).forEach(function (k) {
+        if (typeof cfg[k] !== 'undefined') C[k] = cfg[k];
+      });
+      if (C.task !== 'quick') {
+        C.count = C.count === 16 ? 16 : 8;
+        C.cols = 2;
+      } else if ([20, 30, 40, 60].indexOf(C.count) < 0) {
+        C.count = 20;
+      }
+      if (Array.isArray(data.questions) && data.questions.length === C.count) {
+        Q = data.questions;
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ---------- 表单同步 ---------- */
+  function markBtn(container, value) {
+    Array.prototype.forEach.call(container.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', String(b.getAttribute('data-v')) === String(value));
+    });
+  }
+
+  function syncForm() {
+    markBtn(el.tasks, C.task);
+    markBtn(el.op, C.op);
+    markBtn(el.range, C.range);
+    markBtn(el.count, C.count);
+    markBtn(el.countM, C.count);
+    markBtn(el.cols, C.cols);
+    el.namedate.checked = C.namedate;
+    el.answers.checked = C.answers;
+    el.title.value = currentTitle();
+    lastAuto = autoTitle();
+
+    var mode = isMethod() ? 'method' : 'quick';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (g) {
+      g.style.display = g.getAttribute('data-mode') === mode ? '' : 'none';
+    });
+    applySkin();
+  }
+
+  function refresh(quiet) {
+    generate();
+    if (!quiet) {
+      lastAuto = autoTitle();
+      if (!C.titleTouched) {
+        C.title = '';
+        el.title.value = autoTitle();
+      }
+    }
+    syncForm();
+    render();
+  }
+
+  /* ---------- 事件 ---------- */
+  el.tasks.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-v]');
+    if (!btn) return;
+    var v = btn.getAttribute('data-v');
+    if (v === C.task) return;
+    C.task = v;
+    C.count = isMethod() ? 8 : 20;
+    C.cols = 2;
+    if (!C.titleTouched) C.title = '';
+    refresh(true);
+    showBubble(BUBBLE[v]);
+  });
+
+  function bindSeg(container, key, cast) {
+    container.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-v]');
+      if (!btn) return;
+      C[key] = cast ? cast(btn.getAttribute('data-v')) : btn.getAttribute('data-v');
+      if (!C.titleTouched) C.title = '';
+      refresh(true);
+    });
+  }
+  bindSeg(el.op, 'op');
+  bindSeg(el.range, 'range');
+  bindSeg(el.count, 'count', Number);
+  bindSeg(el.countM, 'count', Number);
+  bindSeg(el.cols, 'cols', Number);
+
+  el.title.addEventListener('input', function () {
+    C.title = el.title.value.trim();
+    C.titleTouched = C.title !== '' && C.title !== autoTitle();
+    render();
+  });
+
+  el.namedate.addEventListener('change', function () {
+    C.namedate = el.namedate.checked;
+    render();
+  });
+
+  el.answers.addEventListener('change', function () {
+    C.answers = el.answers.checked;
+    render();
+  });
+
+  el.skin.addEventListener('change', function () {
+    C.skin = el.skin.checked ? 'plain' : 'kid';
+    applySkin();
+    if (C.skin === 'plain') el.bubble.classList.remove('show');
+    save();
+  });
+
+  el.regen.addEventListener('click', function () {
+    refresh(true);
+  });
+
+  el.print.addEventListener('click', printSheets);
+  el.calib.addEventListener('click', function () {
+    doPrint('<div class="paper">' + calibrationInner() + '</div>');
+  });
+
+  el.reset.addEventListener('click', function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    C = Object.assign({}, DEFAULT);
+    C.titleTouched = false;
+    refresh(true);
+    el.msg.textContent = '已清除本机草稿，配置回到默认。';
+  });
+
+  window.addEventListener('resize', fitLater);
+  window.addEventListener('beforeprint', function () {
+    if (!el.printRoot.innerHTML) el.printRoot.innerHTML = currentPrintHtml();
+  });
+  window.addEventListener('afterprint', function () {
+    el.printRoot.innerHTML = '';
+  });
+
+  /* ---------- 启动 ---------- */
+  C = Object.assign({}, DEFAULT);
+  var restored = load();
+  if (!restored) {
+    generate();
+  }
+  syncForm();
+  render();
+  if (restored) el.msg.textContent = '已恢复上次的配置与题目。';
+  fitLater();
+})();
+</script>
+</body>
+</html>

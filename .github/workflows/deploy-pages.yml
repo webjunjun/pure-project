@@ -25,7 +25,7 @@ jobs:
           BASE: /${{ github.event.repository.name }}
         run: |
           mkdir -p dist
-          cp -r assets common threeDemo signDemo pianoDemo dist/
+          cp -r assets common threeDemo signDemo pianoDemo printDemo dist/
 
           # Pages 项目站部署在 /<仓库名>/ 子路径下，
           # 把 demo 源码里 "/assets/、"/common/ 这类绝对路径改写为带仓库前缀的路径
@@ -57,6 +57,7 @@ jobs:
               <li><a href="threeDemo/fake_jump.html">伪跳跃（物理）</a></li>
               <li><a href="signDemo/signature.html">手写签名</a></li>
               <li><a href="pianoDemo/piano.html">移动端钢琴</a></li>
+              <li><a href="printDemo/handwriting.html">打印练习写字</a></li>
             </ul>
           </body>
           </html>

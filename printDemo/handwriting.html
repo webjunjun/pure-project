@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打印练习写字 · 字帖生成器</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #ffffff;
+      --primary: #38bdf8;
+      --primary-dark: #0ea5e9;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --soft: #f8fafc;
+      --warn: #b45309;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #1e293b, var(--bg));
+      color: #e2e8f0;
+      padding: 28px 0 60px;
+    }
+
+    /* ---------- 顶栏 ---------- */
+    .topbar {
+      max-width: 1320px;
+      margin: 0 auto 20px;
+      padding: 0 20px;
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .topbar h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: .01em; }
+    .topbar p { margin: 0; font-size: 13px; color: #94a3b8; }
+    .topbar .actions { margin-left: auto; display: flex; gap: 8px; }
+    .mobile-hint { display: none; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 16px;
+      transition: border-color .15s, background .15s, color .15s, transform .05s;
+    }
+    .btn:hover { border-color: #cbd5e1; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: #082f49;
+      font-weight: 600;
+    }
+    .btn.primary:hover { background: var(--primary); border-color: var(--primary); }
+    .btn.ghost-dark {
+      background: transparent;
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+    .btn.ghost-dark:hover { border-color: #475569; color: #fff; }
+    .btn:disabled { opacity: .45; cursor: default; }
+
+    /* ---------- 布局 ---------- */
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 312px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* ---------- 控制面板 ---------- */
+    .panel {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 18px;
+      color: var(--text);
+      position: sticky;
+      top: 20px;
+      max-height: calc(100vh - 40px);
+      overflow: auto;
+      box-shadow: 0 18px 40px rgba(2, 6, 23, .45);
+    }
+    .panel::-webkit-scrollbar { width: 8px; }
+    .panel::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
+
+    .group { margin-bottom: 18px; }
+    .group:last-child { margin-bottom: 4px; }
+    .group > label, .group > .gtitle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .gtitle b { font-weight: 600; color: var(--text); letter-spacing: 0; }
+    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg button {
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      border-radius: 8px;
+      padding: 7px 11px;
+      transition: all .15s;
+    }
+    .seg button:hover { border-color: #cbd5e1; }
+    .seg button.on {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+    .seg button:disabled { opacity: .4; cursor: not-allowed; }
+    .seg small { display: block; font-size: 10px; opacity: .6; margin-top: 1px; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+    .tabs button {
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      border: 0;
+      background: var(--soft);
+      color: #64748b;
+      border-radius: 6px;
+      padding: 4px 9px;
+    }
+    .tabs button.on { background: #e0f2fe; color: #0369a1; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 92px;
+      overflow: auto;
+      padding: 2px;
+      background: var(--soft);
+      border-radius: 8px;
+      min-height: 46px;
+    }
+    .chips button {
+      min-width: 30px;
+      width: auto;
+      height: 30px;
+      padding: 0 5px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: "Kaiti SC", KaiTi, STKaiti, serif;
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .chips button:hover { border-color: var(--primary-dark); color: var(--primary-dark); }
+    .chips .empty { font-size: 12px; color: var(--muted); padding: 12px 8px; font-family: inherit; }
+
+    textarea {
+      width: 100%;
+      min-height: 74px;
+      resize: vertical;
+      font-family: "Kaiti SC", KaiTi, STKaiti, serif;
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    textarea:focus { outline: 2px solid #bae6fd; border-color: var(--primary-dark); }
+    .input-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .link-btn {
+      border: 0;
+      background: none;
+      color: #0369a1;
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .switch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer; }
+    .switch input { width: 16px; height: 16px; accent-color: var(--primary-dark); }
+
+    .notice {
+      font-size: 12px;
+      line-height: 1.7;
+      border-radius: 8px;
+      padding: 9px 11px;
+      background: #fffbeb;
+      color: var(--warn);
+      border: 1px solid #fde68a;
+      margin-bottom: 12px;
+    }
+    .notice:empty { display: none; }
+    .notice .act { color: #92400e; font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+    /* ---------- 预览区 ---------- */
+    .stage { min-width: 0; }
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .stage-bar .readout { flex: 1; min-width: 200px; line-height: 1.9; font-size: 12.5px; color: #94a3b8; }
+    .stage-bar .readout b { color: #f1f5f9; font-weight: 600; }
+    .stage-bar .readout .warn { color: #fbbf24; }
+    .print-tip {
+      font-size: 12px;
+      color: #94a3b8;
+      background: rgba(51, 65, 85, .5);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .print-tip[hidden] { display: none; }
+    .print-tip .close {
+      margin-left: auto;
+      border: 0;
+      background: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+
+    #pages { min-height: 300px; }
+    .empty-state {
+      border: 1px dashed #334155;
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    /* ---------- 字帖纸面（预览与打印共用） ---------- */
+    .hw-frame { margin: 0 auto 18px; }
+    .hw-box {
+      overflow: hidden;
+      position: relative;
+      background: #fff;
+      box-shadow: 0 18px 40px rgba(2, 6, 23, .5);
+      border-radius: 2px;
+    }
+    .hw-page {
+      width: 210mm;
+      height: 297mm;
+      padding: 15mm;
+      background: #fff;
+      color: #111;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transform-origin: top left;
+      font-family: "Kaiti SC", KaiTi, STKaiti, "LXGW WenKai", "Noto Serif SC", serif;
+    }
+    .hw-head {
+      height: 10mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      font-size: 10pt;
+      line-height: 1.2;
+      color: #333;
+    }
+    .hw-head em {
+      font-style: normal;
+      border-bottom: 1px solid #9a9a9a;
+      padding: 0 26mm 1mm 0;
+    }
+    .hw-rows { display: flex; flex-direction: column; gap: 6mm; }
+    .hw-row { display: flex; gap: 4mm; align-items: center; }
+    .hw-cell {
+      position: relative;
+      box-sizing: border-box;
+      border: 0.25mm solid #666;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      overflow: hidden;
+    }
+    .hw-cell i { font-style: normal; line-height: 1; position: relative; z-index: 1; }
+    .hw-cell .demo-char { color: #111; }
+    .hw-cell .trace { color: #c8c8c8; }
+    .hw-cell .hw-diag {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 141.42%;
+      height: 0;
+      border-top: 0.2mm dashed #c1c1c1;
+      transform-origin: 0 0;
+      pointer-events: none;
+    }
+    .hw-cell .hw-diag.d1 { transform: rotate(45deg); }
+    .hw-cell .hw-diag.d2 { left: 100%; transform: rotate(135deg); }
+    .hw-cell.lines::before,
+    .hw-cell.lines::after,
+    .hw-cell.four::before,
+    .hw-cell.four::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+    }
+    .hw-cell.lines::before { left: 50%; top: 0; bottom: 0; border-left: 0.2mm dashed #b9b9b9; }
+    .hw-cell.lines::after { top: 50%; left: 0; right: 0; border-top: 0.2mm dashed #b9b9b9; }
+    .hw-cell.four::before { left: 0; right: 0; top: 33.33%; border-top: 0.2mm dashed #b9b9b9; }
+    .hw-cell.four::after { left: 0; right: 0; top: 66.66%; border-top: 0.2mm dashed #b9b9b9; }
+    .hw-cap { font-size: 11px; color: #64748b; text-align: center; margin-top: 8px; letter-spacing: .04em; }
+
+    /* 校准页 */
+    .cal-sheet {
+      width: 210mm;
+      height: 297mm;
+      overflow: hidden;
+      padding: 15mm;
+      background: #fff;
+      color: #111;
+      box-sizing: border-box;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+    }
+    .cal-sheet h2 { margin: 0 0 6px; font-size: 18pt; }
+    .cal-sheet .sub { margin: 0 0 18mm; font-size: 10pt; color: #555; }
+    .ruler { width: 50mm; height: 12mm; border: 0.3mm solid #111; position: relative; display: flex; }
+    .ruler span { flex: 1; border-right: 0.2mm solid #111; height: 4mm; }
+    .ruler span:last-child { border-right: 0; }
+    .cal-row { display: flex; gap: 10mm; align-items: flex-start; margin-bottom: 12mm; }
+    .cal-note { font-size: 10pt; line-height: 1.9; color: #333; }
+    .cal-note b { display: block; margin-bottom: 4px; }
+    .cal-list { font-size: 10pt; line-height: 2; padding-left: 5mm; }
+    .cal-grid { display: flex; gap: 4mm; }
+    .cal-grid .hw-cell { border-color: #666; }
+
+    /* 打印容器：平时不显示，打印时只输出这里 */
+    #printRoot { display: none; }
+
+    @media print {
+      @page { size: A4; margin: 0; }
+      html, body {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .topbar, .mobile-hint, .app { display: none !important; }
+      #printRoot { display: block !important; }
+      #printRoot .hw-page {
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+      }
+      #printRoot .hw-page:last-child { break-after: auto; page-break-after: auto; }
+    }
+
+    /* ---------- 响应式 ---------- */
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .panel { position: static; max-height: none; }
+      .mobile-hint {
+        display: block;
+        max-width: 1320px;
+        margin: 0 auto 16px;
+        padding: 10px 20px;
+        font-size: 12.5px;
+        color: #fbbf24;
+      }
+      .topbar .actions { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>打印练习写字</h1>
+    <p>选类型、定内容、调格子，一键打印 A4 字帖</p>
+  </div>
+  <div class="actions">
+    <button class="btn ghost-dark" id="calibBtn">打印校准页</button>
+    <button class="btn primary" id="printBtn">打印字帖</button>
+  </div>
+</header>
+
+<p class="mobile-hint">手机打印尺寸不可控，建议在电脑上打印。</p>
+
+<div class="app">
+  <aside class="panel">
+    <div class="notice" id="restoreNotice"></div>
+
+    <div class="group">
+      <div class="gtitle">练习类型</div>
+      <div class="seg" id="typeSeg">
+        <button data-type="hanzi" class="on">汉字</button>
+        <button data-type="pinyin">拼音</button>
+        <button data-type="number">数字</button>
+        <button data-type="english">英文</button>
+        <button data-type="custom">自定义</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="gtitle">快速选字 <b id="chipCount"></b></div>
+      <div class="tabs" id="chipTabs"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="group">
+      <div class="gtitle">内容 <b id="countLabel"></b></div>
+      <textarea id="content" spellcheck="false" placeholder="输入要练的字，逐字成行"></textarea>
+      <div class="input-foot">
+        <span>上限 300 字，超出自动分页</span>
+        <button class="link-btn" id="clearBtn">清空</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="gtitle">格型</div>
+      <div class="seg" id="gridSeg">
+        <button data-grid="tian" class="on">田字格</button>
+        <button data-grid="mi">米字格</button>
+        <button data-grid="fang">方格</button>
+        <button data-grid="four">四线三格</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="gtitle">格边长</div>
+      <div class="seg" id="sizeSeg">
+        <button data-size="12">12mm</button>
+        <button data-size="15">15mm</button>
+        <button data-size="18">18mm</button>
+        <button data-size="20" class="on">20mm</button>
+        <button data-size="25">25mm</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="gtitle">描红方式</div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="grad" class="on">梯度</button>
+        <button data-mode="all">全描红</button>
+        <button data-mode="copy">临写</button>
+        <button data-mode="blank">空白格</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <label class="switch">
+        <input type="checkbox" id="headerToggle" checked>
+        打印页眉（姓名 / 日期横线）
+      </label>
+    </div>
+
+    <div class="notice" id="notice"></div>
+  </aside>
+
+  <section class="stage">
+    <div class="print-tip" id="printTip" hidden>
+      <span>首次打印建议先打「校准页」，用量尺确认 50mm 标尺准确后再出正式字帖。</span>
+      <button class="close" id="tipClose" title="不再提示">×</button>
+    </div>
+    <div class="stage-bar">
+      <div class="readout" id="readout"></div>
+      <button class="btn primary" id="printBtn2">打印 A4</button>
+    </div>
+    <div id="pages"></div>
+  </section>
+</div>
+
+<div id="printRoot"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MM = 3.7795275591;
+  var PAGE_W = 210, PAGE_H = 297, PAD = 15, HEAD = 10, GAP = 4, ROW_GAP = 6, MAX = 300;
+  var DRAFT_KEY = 'hw-draft-v1';
+  var CALIB_KEY = 'hw-calibrated-v1';
+
+  var PRESETS = {
+    hanzi: [
+      { name: '基础', tokens: '一二三四五六七八九十人口手足日月水火山石田土大小多少上下'.split('') },
+      { name: '日常', tokens: '我你他她好老师同学朋友学习写字读书本子铅笔橡皮书包教室'.split('') }
+    ],
+    pinyin: [
+      { name: '声母', tokens: ['b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'zh', 'ch', 'sh', 'r', 'z', 'c', 's', 'y', 'w'] },
+      { name: '韵母', tokens: ['a', 'o', 'e', 'i', 'u', 'ü', 'ai', 'ei', 'ui', 'ao', 'ou', 'iu', 'ie', 'üe', 'er', 'an', 'en', 'in', 'un', 'ün', 'ang', 'eng', 'ing', 'ong'] },
+      { name: '整体认读', tokens: ['zhi', 'chi', 'shi', 'ri', 'zi', 'ci', 'si', 'yi', 'wu', 'yu', 'ye', 'yue', 'yuan', 'yin', 'yun', 'ying'] }
+    ],
+    number: [{ name: '0–9', tokens: '0123456789'.split('') }],
+    english: [
+      { name: '大写', tokens: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('') },
+      { name: '小写', tokens: 'abcdefghijklmnopqrstuvwxyz'.split('') }
+    ],
+    custom: [{ name: '示例', tokens: ['大小', 'Ab', '1', '2'] }]
+  };
+
+  var ACCEPT = {
+    hanzi: /[\u3400-\u4dbf\u4e00-\u9fff]/,
+    pinyin: /[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/,
+    number: /[0-9]/,
+    english: /[a-zA-Z]/,
+    custom: /[\u4e00-\u9fffa-zA-Z0-9]/
+  };
+
+  var TYPE_HINT = {
+    hanzi: '汉字练习只接收汉字',
+    pinyin: '拼音练习只接收字母与带声调韵母',
+    number: '数字练习只接收 0–9',
+    english: '英文练习只接收英文字母',
+    custom: '自定义可写汉字、字母与数字'
+  };
+
+  var state = {
+    type: 'hanzi',
+    grid: 'tian',
+    size: 20,
+    mode: 'grad',
+    header: true,
+    text: '大小多少上下人口',
+    lastGrid: 'tian',
+    tab: 0
+  };
+
+  var el = {
+    typeSeg: document.getElementById('typeSeg'),
+    gridSeg: document.getElementById('gridSeg'),
+    sizeSeg: document.getElementById('sizeSeg'),
+    modeSeg: document.getElementById('modeSeg'),
+    chipTabs: document.getElementById('chipTabs'),
+    chips: document.getElementById('chips'),
+    content: document.getElementById('content'),
+    clearBtn: document.getElementById('clearBtn'),
+    headerToggle: document.getElementById('headerToggle'),
+    notice: document.getElementById('notice'),
+    restoreNotice: document.getElementById('restoreNotice'),
+    readout: document.getElementById('readout'),
+    pages: document.getElementById('pages'),
+    printRoot: document.getElementById('printRoot'),
+    printTip: document.getElementById('printTip'),
+    tipClose: document.getElementById('tipClose'),
+    calibBtn: document.getElementById('calibBtn'),
+    printBtn: document.getElementById('printBtn'),
+    printBtn2: document.getElementById('printBtn2'),
+    countLabel: document.getElementById('countLabel'),
+    chipCount: document.getElementById('chipCount')
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function parse(text) {
+    var re = ACCEPT[state.type];
+    var chars = [], skipped = [], over = 0;
+    Array.from(String(text).replace(/\s+/g, '')).forEach(function (ch) {
+      if (!re.test(ch)) { skipped.push(ch); return; }
+      if (chars.length >= MAX) { over++; return; }
+      chars.push(ch);
+    });
+    return { chars: chars, skipped: skipped, over: over };
+  }
+
+  function calc() {
+    var s = state.size;
+    var cols = Math.floor((PAGE_W - PAD * 2 + GAP) / (s + GAP));
+    var rows = Math.floor((PAGE_H - PAD * 2 - HEAD + ROW_GAP) / (s + ROW_GAP));
+    return { cols: cols, rows: rows };
+  }
+
+  function cellKind(i, cols) {
+    if (state.mode === 'all') return 'trace';
+    if (state.mode === 'blank') return 'blank';
+    if (state.mode === 'copy') return i === 0 ? 'demo' : 'blank';
+    if (i === 0) return 'demo';
+    if (cols >= 4) return i <= 2 ? 'trace' : 'blank';
+    if (cols === 3) return i === 1 ? 'trace' : 'blank';
+    return 'blank';
+  }
+
+  function describe(cols) {
+    if (state.mode === 'blank') return '每行纯空白格，可自行写范字';
+    var d = 0, t = 0, b = 0;
+    for (var i = 0; i < cols; i++) {
+      var k = cellKind(i, cols);
+      if (k === 'demo') d++; else if (k === 'trace') t++; else b++;
+    }
+    return '每行 ' + d + ' 示范 + ' + t + ' 描红 + ' + b + ' 空白';
+  }
+
+  function rowHTML(ch, cols) {
+    var fs = (state.grid === 'four' ? state.size * 0.55 : state.size * 0.72).toFixed(2);
+    var cls = state.grid === 'tian' ? 'lines'
+            : state.grid === 'mi' ? 'lines mi'
+            : state.grid === 'four' ? 'four' : '';
+    var diag = state.grid === 'mi' ? '<span class="hw-diag d1"></span><span class="hw-diag d2"></span>' : '';
+    var html = '<div class="hw-row">';
+    for (var i = 0; i < cols; i++) {
+      var kind = cellKind(i, cols);
+      var inner = diag;
+      if (ch && kind !== 'blank') {
+        inner += '<i class="' + (kind === 'demo' ? 'demo-char' : 'trace') + '">' + esc(ch) + '</i>';
+      }
+      html += '<div class="hw-cell ' + cls + '" style="width:' + state.size + 'mm;height:' + state.size +
+              'mm;font-size:' + fs + 'mm">' + inner + '</div>';
+    }
+    return html + '</div>';
+  }
+
+  function pageHTML(chars, pageIdx, cols, rows) {
+    var from = pageIdx * rows;
+    var count = chars.length ? Math.min(rows, chars.length - from) : rows;
+    var body = '';
+    for (var i = 0; i < count; i++) {
+      body += rowHTML(chars.length ? (chars[from + i] || '') : '', cols);
+    }
+    var head = state.header ? '<div class="hw-head"><em>姓名</em><em>日期</em></div>' : '';
+    return '<div class="hw-page">' + head +
+      '<div class="hw-rows">' + body + '</div></div>';
+  }
+
+  function totalPages(chars, rows) {
+    return Math.max(1, Math.ceil(chars.length / rows));
+  }
+
+  function applyScale() {
+    var avail = Math.max(240, el.pages.clientWidth - 4);
+    var scale = Math.min(1, avail / (PAGE_W * MM));
+    Array.prototype.forEach.call(el.pages.querySelectorAll('.hw-frame'), function (f) {
+      f.style.width = (PAGE_W * MM * scale) + 'px';
+    });
+    Array.prototype.forEach.call(el.pages.querySelectorAll('.hw-box'), function (b) {
+      b.style.width = (PAGE_W * MM * scale) + 'px';
+      b.style.height = (PAGE_H * MM * scale) + 'px';
+      if (b.firstElementChild) b.firstElementChild.style.transform = 'scale(' + scale + ')';
+    });
+  }
+
+  function renderChips() {
+    var groups = PRESETS[state.type];
+    if (state.tab >= groups.length) state.tab = 0;
+
+    el.chipTabs.innerHTML = groups.map(function (g, i) {
+      return '<button data-tab="' + i + '" class="' + (i === state.tab ? 'on' : '') + '">' + g.name + '</button>';
+    }).join('');
+
+    el.chips.innerHTML = groups[state.tab].tokens.map(function (t) {
+      return '<button data-token="' + esc(t) + '">' + esc(t) + '</button>';
+    }).join('') || '<div class="empty">暂无内置字表</div>';
+  }
+
+  function render() {
+    var p = parse(state.text);
+    var c = calc();
+    var total = totalPages(p.chars, c.rows);
+
+    var html = '';
+    for (var i = 0; i < total; i++) {
+      html += '<div class="hw-frame"><div class="hw-box">' +
+        pageHTML(p.chars, i, c.cols, c.rows) + '</div>' +
+        '<div class="hw-cap">第 ' + (i + 1) + ' / ' + total + ' 页 · A4 210×297mm</div></div>';
+    }
+    el.pages.innerHTML = html;
+    applyScale();
+
+    el.countLabel.textContent = '已选 ' + p.chars.length + ' 字';
+    el.readout.innerHTML =
+      '每行 <b>' + c.cols + '</b> 格 · 每页 <b>' + c.rows + '</b> 行 · 共 <b>' + total + '</b> 页 · 已选 <b>' +
+      p.chars.length + '</b> 字<br>格边长 <b>' + state.size + ' mm</b>（实际打印尺寸） · ' + describe(c.cols);
+
+    var msgs = [];
+    if (p.skipped.length) {
+      msgs.push('已跳过 ' + p.skipped.length + ' 个不支持字符：' + esc(p.skipped.slice(0, 8).join(' ')) +
+        (p.skipped.length > 8 ? ' …' : '') + '。' + TYPE_HINT[state.type] + '。');
+    }
+    if (p.over) {
+      msgs.push('已达 ' + MAX + ' 字上限，超出的 ' + p.over + ' 个字未加入。');
+    }
+    el.notice.innerHTML = msgs.join('<br>');
+  }
+  function setSeg(root, key, value) {
+    Array.prototype.forEach.call(root.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.dataset[key] === String(value));
+    });
+  }
+
+  function syncUI() {
+    setSeg(el.typeSeg, 'type', state.type);
+    setSeg(el.gridSeg, 'grid', state.grid);
+    setSeg(el.sizeSeg, 'size', state.size);
+    setSeg(el.modeSeg, 'mode', state.mode);
+    el.content.value = state.text;
+    el.headerToggle.checked = state.header;
+    var lockFour = state.type === 'pinyin' || state.type === 'english';
+    Array.prototype.forEach.call(el.gridSeg.querySelectorAll('button'), function (b) {
+      b.disabled = lockFour && b.dataset.grid !== 'four';
+    });
+    el.chipCount.textContent = '点击追加到末尾';
+  }
+
+  /* ---------- 本机草稿 ---------- */
+  var saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          type: state.type, grid: state.grid, size: state.size,
+          mode: state.mode, header: state.header, text: state.text
+        }));
+      } catch (e) { /* 隐私模式下静默失败 */ }
+    }, 500);
+  }
+
+  function loadDraft() {
+    var raw = null;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
+  function applyDraft(d) {
+    if (!d || typeof d !== 'object') return false;
+    if (ACCEPT[d.type]) state.type = d.type;
+    if (typeof d.text === 'string') state.text = d.text;
+    if (['tian', 'mi', 'fang', 'four'].indexOf(d.grid) >= 0) {
+      state.grid = d.grid;
+      if (d.grid !== 'four') state.lastGrid = d.grid;
+    }
+    if ([12, 15, 18, 20, 25].indexOf(Number(d.size)) >= 0) state.size = Number(d.size);
+    if (['grad', 'all', 'copy', 'blank'].indexOf(d.mode) >= 0) state.mode = d.mode;
+    if (typeof d.header === 'boolean') state.header = d.header;
+    if ((state.type === 'pinyin' || state.type === 'english') && state.grid !== 'four') {
+      if (state.grid !== 'four') state.lastGrid = state.grid;
+      state.grid = 'four';
+    }
+    return true;
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* 忽略 */ }
+  }
+
+  function showRestoreTip() {
+    el.restoreNotice.innerHTML = '已恢复上次配置 · <span class="act" id="resetBtn">清除并恢复默认</span>';
+    var btn = document.getElementById('resetBtn');
+    if (btn) btn.addEventListener('click', function () {
+      clearDraft();
+      state.type = 'hanzi';
+      state.grid = 'tian';
+      state.lastGrid = 'tian';
+      state.size = 20;
+      state.mode = 'grad';
+      state.header = true;
+      state.text = '大小多少上下人口';
+      state.tab = 0;
+      el.restoreNotice.innerHTML = '';
+      syncUI();
+      renderChips();
+      render();
+    });
+  }
+
+  /* ---------- 打印 ---------- */
+  function buildPrint() {
+    var p = parse(state.text);
+    var c = calc();
+    var total = totalPages(p.chars, c.rows);
+    var html = '';
+    for (var i = 0; i < total; i++) {
+      html += pageHTML(p.chars, i, c.cols, c.rows);
+    }
+    return { html: html, total: total };
+  }
+
+  function printHTML(html) {
+    el.printRoot.innerHTML = html;
+    var clear = function () {
+      el.printRoot.innerHTML = '';
+      window.removeEventListener('afterprint', clear);
+    };
+    window.addEventListener('afterprint', clear);
+    window.print();
+  }
+
+  function doPrint() {
+    var built = buildPrint();
+    if (built.total > 10 && !window.confirm('本次将输出 ' + built.total + ' 页，确认继续打印？')) return;
+    printHTML(built.html);
+  }
+
+  function calibrationHTML() {
+    var ticks = '';
+    for (var i = 0; i < 10; i++) ticks += '<span></span>';
+    var cells = '';
+    for (var j = 0; j < 3; j++) {
+      cells += '<div class="hw-cell lines" style="width:20mm;height:20mm"></div>';
+    }
+    return '<div class="cal-sheet">' +
+      '<h2>字帖打印校准页</h2>' +
+      '<p class="sub">用 A4、100% 缩放、无边距打印本页，再用直尺量下方标尺。</p>' +
+      '<div class="cal-row">' +
+        '<div><div class="ruler">' + ticks + '</div>' +
+          '<div class="cal-note" style="margin-top:3mm">↑ 全长应为 50mm，实测 49–51mm 即为正确</div></div>' +
+        '<div><div class="cal-grid">' + cells + '</div>' +
+          '<div class="cal-note" style="margin-top:3mm">20mm 田字格样例</div></div>' +
+      '</div>' +
+      '<div class="cal-note"><b>测量不准时，按顺序检查：</b>' +
+        '<ol class="cal-list">' +
+          '<li>打印对话框的缩放是否为「100% / 实际大小」；</li>' +
+          '<li>页边距是否设为「无」；</li>' +
+          '<li>是否关闭了浏览器自动添加的页眉页脚。</li>' +
+        '</ol>' +
+        '调整后重新打印本页，直到标尺准确。</div>' +
+      '</div>';
+  }
+
+  function refreshTip() {
+    var done = false;
+    try { done = localStorage.getItem(CALIB_KEY) === '1'; } catch (e) { /* 忽略 */ }
+    el.printTip.hidden = done;
+  }
+
+  /* ---------- 事件 ---------- */
+  el.typeSeg.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-type]');
+    if (!btn) return;
+    state.type = btn.dataset.type;
+    state.tab = 0;
+    if (state.type === 'pinyin' || state.type === 'english') {
+      if (state.grid !== 'four') state.lastGrid = state.grid;
+      state.grid = 'four';
+    } else if (state.grid === 'four') {
+      state.grid = state.lastGrid || 'tian';
+    }
+    syncUI();
+    renderChips();
+    render();
+    scheduleSave();
+  });
+
+  el.gridSeg.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-grid]');
+    if (!btn || btn.disabled) return;
+    state.grid = btn.dataset.grid;
+    if (state.grid !== 'four') state.lastGrid = state.grid;
+    syncUI();
+    render();
+    scheduleSave();
+  });
+
+  el.sizeSeg.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-size]');
+    if (!btn) return;
+    state.size = Number(btn.dataset.size);
+    syncUI();
+    render();
+    scheduleSave();
+  });
+
+  el.modeSeg.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-mode]');
+    if (!btn) return;
+    state.mode = btn.dataset.mode;
+    syncUI();
+    render();
+    scheduleSave();
+  });
+
+  el.chipTabs.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-tab]');
+    if (!btn) return;
+    state.tab = Number(btn.dataset.tab);
+    renderChips();
+  });
+
+  el.chips.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-token]');
+    if (!btn) return;
+    state.text += btn.dataset.token;
+    el.content.value = state.text;
+    el.content.scrollTop = el.content.scrollHeight;
+    render();
+    scheduleSave();
+  });
+
+  el.content.addEventListener('input', function () {
+    state.text = el.content.value;
+    render();
+    scheduleSave();
+  });
+
+  el.clearBtn.addEventListener('click', function () {
+    state.text = '';
+    el.content.value = '';
+    render();
+    scheduleSave();
+  });
+
+  el.headerToggle.addEventListener('change', function () {
+    state.header = el.headerToggle.checked;
+    render();
+    scheduleSave();
+  });
+
+  el.tipClose.addEventListener('click', function () {
+    try { localStorage.setItem(CALIB_KEY, '1'); } catch (e) { /* 忽略 */ }
+    refreshTip();
+  });
+
+  el.printBtn.addEventListener('click', doPrint);
+  el.printBtn2.addEventListener('click', doPrint);
+  el.calibBtn.addEventListener('click', function () {
+    try { localStorage.setItem(CALIB_KEY, '1'); } catch (e) { /* 忽略 */ }
+    refreshTip();
+    printHTML(calibrationHTML());
+  });
+
+  var resizePending = false;
+  window.addEventListener('resize', function () {
+    if (resizePending) return;
+    resizePending = true;
+    requestAnimationFrame(function () {
+      resizePending = false;
+      applyScale();
+    });
+  });
+
+  /* ---------- 启动 ---------- */
+  var restored = applyDraft(loadDraft());
+  syncUI();
+  renderChips();
+  render();
+  refreshTip();
+  if (restored) showRestoreTip();
+})();
+</script>
+
+</body>
+</html>
