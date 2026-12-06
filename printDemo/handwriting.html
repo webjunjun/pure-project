@@ -16,6 +16,8 @@
       --soft: #f8fafc;
       --warn: #b45309;
       --radius: 14px;
+      --baseline-gap: .14em;
+      --baseline-gap-latin: .12em;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -129,6 +131,22 @@
     }
     .seg button:disabled { opacity: .4; cursor: not-allowed; }
     .seg small { display: block; font-size: 10px; opacity: .6; margin-top: 1px; }
+
+    .stepper { display: flex; gap: 6px; }
+    .stepper button {
+      width: 40px;
+      height: 30px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .stepper button:hover { border-color: #cbd5e1; }
+    .stepper button:disabled { opacity: .4; cursor: not-allowed; }
 
     .tabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
     .tabs button {
@@ -321,8 +339,17 @@
       overflow: hidden;
     }
     .hw-cell i { font-style: normal; line-height: 1; position: relative; z-index: 1; }
+    /* 四线三格按基线书写：基线压在第三条线上，上伸/下伸自然进入上下格 */
+    .hw-cell.four.latin > i {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(33.333% - var(--baseline-gap-latin));
+      text-align: center;
+      font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Segoe Print", cursive;
+    }
     .hw-cell .demo-char { color: #111; }
-    .hw-cell .trace { color: #c8c8c8; }
+    .hw-cell .trace { color: #dbd0d0; }
     .hw-cell .hw-diag {
       position: absolute;
       left: 0;
@@ -383,7 +410,11 @@
         margin: 0 !important;
       }
       .topbar, .mobile-hint, .app { display: none !important; }
-      #printRoot { display: block !important; }
+      #printRoot {
+        display: block !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
       #printRoot .hw-page {
         box-shadow: none;
         break-after: page;
@@ -483,6 +514,14 @@
       </div>
     </div>
 
+    <div class="group" id="traceGroup">
+      <div class="gtitle">描红格数 <b id="traceVal">2 格</b></div>
+      <div class="stepper">
+        <button type="button" id="traceMinus" aria-label="减少描红格">−</button>
+        <button type="button" id="tracePlus" aria-label="增加描红格">＋</button>
+      </div>
+    </div>
+
     <div class="group">
       <label class="switch">
         <input type="checkbox" id="headerToggle" checked>
@@ -500,7 +539,6 @@
     </div>
     <div class="stage-bar">
       <div class="readout" id="readout"></div>
-      <button class="btn primary" id="printBtn2">打印 A4</button>
     </div>
     <div id="pages"></div>
   </section>
@@ -556,8 +594,9 @@
     grid: 'tian',
     size: 20,
     mode: 'grad',
+    traceN: 2,
     header: true,
-    text: '大小多少上下人口',
+    text: '',
     lastGrid: 'tian',
     tab: 0
   };
@@ -567,6 +606,10 @@
     gridSeg: document.getElementById('gridSeg'),
     sizeSeg: document.getElementById('sizeSeg'),
     modeSeg: document.getElementById('modeSeg'),
+    traceGroup: document.getElementById('traceGroup'),
+    traceVal: document.getElementById('traceVal'),
+    traceMinus: document.getElementById('traceMinus'),
+    tracePlus: document.getElementById('tracePlus'),
     chipTabs: document.getElementById('chipTabs'),
     chips: document.getElementById('chips'),
     content: document.getElementById('content'),
@@ -581,7 +624,6 @@
     tipClose: document.getElementById('tipClose'),
     calibBtn: document.getElementById('calibBtn'),
     printBtn: document.getElementById('printBtn'),
-    printBtn2: document.getElementById('printBtn2'),
     countLabel: document.getElementById('countLabel'),
     chipCount: document.getElementById('chipCount')
   };
@@ -631,9 +673,8 @@
     if (state.mode === 'blank') return 'blank';
     if (state.mode === 'copy') return i === 0 ? 'demo' : 'blank';
     if (i === 0) return 'demo';
-    if (cols >= 4) return i <= 2 ? 'trace' : 'blank';
-    if (cols === 3) return i === 1 ? 'trace' : 'blank';
-    return 'blank';
+    var limit = Math.min(state.traceN, cols - 1);
+    return i <= limit ? 'trace' : 'blank';
   }
 
   function describe(cols) {
@@ -648,7 +689,10 @@
 
   // 多字母音节（如 yuan）按格宽等比缩小字号，避免被格子裁掉
   function fontSizeFor(ch) {
-    var base = state.grid === 'four' ? state.size * 0.55 : state.size * 0.72;
+    var latin = state.grid === 'four' && (state.type === 'pinyin' || state.type === 'english');
+    var base = latin ? state.size * 0.66
+             : state.grid === 'four' ? state.size * 0.55
+             : state.size * 0.72;
     var n = ch ? Array.from(ch).length : 1;
     if (n <= 1) return base.toFixed(2);
     var fit = state.size * 0.9 / (n * 0.56);
@@ -657,9 +701,10 @@
 
   function rowHTML(ch, cols) {
     var fs = fontSizeFor(ch);
+    var latin = state.grid === 'four' && (state.type === 'pinyin' || state.type === 'english');
     var cls = state.grid === 'tian' ? 'lines'
             : state.grid === 'mi' ? 'lines mi'
-            : state.grid === 'four' ? 'four' : '';
+            : state.grid === 'four' ? 'four' + (latin ? ' latin' : '') : '';
     var diag = state.grid === 'mi' ? '<span class="hw-diag d1"></span><span class="hw-diag d2"></span>' : '';
     var html = '<div class="hw-row">';
     for (var i = 0; i < cols; i++) {
@@ -701,6 +746,36 @@
       b.style.height = (PAGE_H * MM * scale) + 'px';
       if (b.firstElementChild) b.firstElementChild.style.transform = 'scale(' + scale + ')';
     });
+  }
+
+  // 用「零尺寸 inline-block 贴着基线」的方式量出字体基线到行盒底部的距离，
+  // 再用 CSS 变量把基线钉在四线三格的第三条线上（比 canvas 度量更贴近真实排版）
+  var CJK_FONT = '"Kaiti SC", KaiTi, STKaiti, "LXGW WenKai", "Noto Serif SC", serif';
+  var LATIN_FONT = '"Comic Sans MS", "Comic Sans", "Chalkboard SE", "Segoe Print", cursive';
+
+  function measureGap(fontFamily) {
+    var gap = 0.14;
+    try {
+      var host = document.createElement('span');
+      host.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;white-space:nowrap;' +
+        'font-size:100px;line-height:1;';
+      host.style.fontFamily = fontFamily;
+      host.textContent = 'x';
+      var probe = document.createElement('span');
+      probe.style.cssText = 'display:inline-block;width:0;height:0;';
+      host.appendChild(probe);
+      document.body.appendChild(host);
+      var v = (host.getBoundingClientRect().bottom - probe.getBoundingClientRect().bottom) / 100;
+      document.body.removeChild(host);
+      if (v > 0.02 && v < 0.45) gap = v;
+    } catch (e) { /* 取不到度量就用默认值 */ }
+    return gap;
+  }
+
+  function measureBaselineGap() {
+    var root = document.documentElement.style;
+    root.setProperty('--baseline-gap', measureGap(CJK_FONT).toFixed(3) + 'em');
+    root.setProperty('--baseline-gap-latin', measureGap(LATIN_FONT).toFixed(3) + 'em');
   }
 
   function renderChips() {
@@ -761,6 +836,12 @@
       ? '输入拼音，用空格分隔音节，一格一个音节'
       : '输入要练的字，逐字成行';
     el.headerToggle.checked = state.header;
+    var maxTrace = Math.max(0, calc().cols - 1);
+    if (state.traceN > maxTrace) state.traceN = maxTrace;
+    el.traceGroup.hidden = state.mode !== 'grad';
+    el.traceVal.textContent = state.traceN + ' 格';
+    el.traceMinus.disabled = state.traceN <= 0;
+    el.tracePlus.disabled = state.traceN >= maxTrace;
     var lockFour = state.type === 'pinyin' || state.type === 'english';
     Array.prototype.forEach.call(el.gridSeg.querySelectorAll('button'), function (b) {
       b.disabled = lockFour && b.dataset.grid !== 'four';
@@ -776,7 +857,7 @@
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({
           type: state.type, grid: state.grid, size: state.size,
-          mode: state.mode, header: state.header, text: state.text
+          mode: state.mode, traceN: state.traceN, header: state.header, text: state.text
         }));
       } catch (e) { /* 隐私模式下静默失败 */ }
     }, 500);
@@ -799,6 +880,9 @@
     }
     if ([12, 15, 18, 20, 25].indexOf(Number(d.size)) >= 0) state.size = Number(d.size);
     if (['grad', 'all', 'copy', 'blank'].indexOf(d.mode) >= 0) state.mode = d.mode;
+    if (typeof d.traceN === 'number' && isFinite(d.traceN)) {
+      state.traceN = Math.max(0, Math.floor(d.traceN));
+    }
     if (typeof d.header === 'boolean') state.header = d.header;
     if ((state.type === 'pinyin' || state.type === 'english') && state.grid !== 'four') {
       if (state.grid !== 'four') state.lastGrid = state.grid;
@@ -821,8 +905,9 @@
       state.lastGrid = 'tian';
       state.size = 20;
       state.mode = 'grad';
+      state.traceN = 2;
       state.header = true;
-      state.text = '大小多少上下人口';
+      state.text = '';
       state.tab = 0;
       el.restoreNotice.innerHTML = '';
       syncUI();
@@ -897,6 +982,7 @@
     if (!btn) return;
     state.type = btn.dataset.type;
     state.tab = 0;
+    state.text = '';
     if (state.type === 'pinyin' || state.type === 'english') {
       if (state.grid !== 'four') state.lastGrid = state.grid;
       state.grid = 'four';
@@ -936,6 +1022,17 @@
     render();
     scheduleSave();
   });
+
+  function setTrace(n) {
+    var maxTrace = Math.max(0, calc().cols - 1);
+    state.traceN = Math.max(0, Math.min(maxTrace, n));
+    syncUI();
+    render();
+    scheduleSave();
+  }
+
+  el.traceMinus.addEventListener('click', function () { setTrace(state.traceN - 1); });
+  el.tracePlus.addEventListener('click', function () { setTrace(state.traceN + 1); });
 
   el.chipTabs.addEventListener('click', function (e) {
     var btn = e.target.closest('button[data-tab]');
@@ -982,7 +1079,6 @@
   });
 
   el.printBtn.addEventListener('click', doPrint);
-  el.printBtn2.addEventListener('click', doPrint);
   el.calibBtn.addEventListener('click', function () {
     try { localStorage.setItem(CALIB_KEY, '1'); } catch (e) { /* 忽略 */ }
     refreshTip();
@@ -1000,6 +1096,7 @@
   });
 
   /* ---------- 启动 ---------- */
+  measureBaselineGap();
   var restored = applyDraft(loadDraft());
   syncUI();
   renderChips();
